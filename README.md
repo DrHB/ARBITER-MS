@@ -6,7 +6,7 @@
 [![Paper](https://img.shields.io/badge/Paper-PDF-B31B1B.svg)](paper/ARBITER-MS.pdf)
 [![Hugging Face](https://img.shields.io/badge/Hugging%20Face-Asimo%2FARBITER--MS-FFD21E.svg)](https://huggingface.co/Asimo/ARBITER-MS)
 
-**Paper:** [`ARBITER-MS.pdf`](paper/ARBITER-MS.pdf) · **Model Weights:** [`Asimo/ARBITER-MS`](https://huggingface.co/Asimo/ARBITER-MS) · **Companion Simulator:** [`DrHB/PathDAG`](https://github.com/DrHB/PathDAG) ([paper](https://github.com/DrHB/PathDAG/blob/main/paper/PathDAG.pdf), [weights](https://huggingface.co/Asimo/PathDAG))
+**Paper:** [`ARBITER-MS.pdf`](paper/ARBITER-MS.pdf) · **Model Weights:** [`Asimo/ARBITER-MS`](https://huggingface.co/Asimo/ARBITER-MS) · **Companion Simulator:** [`DrHB/PathDAG`](https://github.com/DrHB/PathDAG) ([paper](https://github.com/DrHB/PathDAG/blob/main/paper/PathDAG.pdf), [weights](https://huggingface.co/Asimo/PathDAG)) · **CASMI 2026 Solution:** [8th Place (Solo Gold)](https://github.com/DrHB/casmi26-8th-place-solution)
 
 ARBITER-MS (*Arbitrated Retrieval and Open-Set Identification for Mass Spectrometry*) ranks candidate 2D molecular structures from tandem mass spectra (LC-MS/MS) and estimates whether the true structure is absent from the candidate shortlist. It combines multi-prefix spectrum-molecule embeddings (`MatryoMS`), candidate-relative cleavage scoring across `[5, 12, 25] ppm` tolerances (`SubFormDuel`), five-energy fragmentation simulation (`PathDAG + IsoCL` with `CEMix` reranking), and a Peak x Candidate set arbitrator (`SpecSet`) that compares measured peaks against predicted-but-unobserved ions alongside a `NONE_OF_ABOVE` rejection token.
 
