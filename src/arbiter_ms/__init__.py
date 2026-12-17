@@ -1,5 +1,4 @@
 """ARBITER-MS: Molecular Retrieval and Open-Set Detection from Tandem Mass Spectra."""
-from .pipeline import ARBITERPipeline, DEFAULT_HF_REPO_ID, DEFAULT_PATHDAG_REPO_ID, DEFAULT_PATHDAG_VARIANT
 from .scratch_encoder import MassHeadTree, ScratchEncoder
 from .specset import (
     PointwiseMLP,
@@ -26,8 +25,18 @@ try:
         microlocal_geometry_loss,
         slice_csr_batch,
     )
+    from .pipeline import (
+        ARBITERPipeline,
+        DEFAULT_HF_REPO_ID,
+        DEFAULT_PATHDAG_REPO_ID,
+        DEFAULT_PATHDAG_VARIANT,
+    )
 except ImportError:  # rdkit optional for SpecSet-only smoke tests
     PREFIXES = (16, 32, 64, 128, 256, 512)
+    DEFAULT_HF_REPO_ID = "Asimo/ARBITER-MS"
+    DEFAULT_PATHDAG_REPO_ID = "Asimo/PathDAG"
+    DEFAULT_PATHDAG_VARIANT = "v2-isocl"
+    ARBITERPipeline = None
 
 __all__ = [
     "ARBITERPipeline",
