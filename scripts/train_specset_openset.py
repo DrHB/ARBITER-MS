@@ -104,8 +104,8 @@ def train_arbitrator(
     best_obj, best_sd = -1e9, None
     net.train()
     for step in range(1, steps + 1):
-        lr_m = step / 150.0 if step <= 150 else 0.05 + 0.95 * 0.5 * (1.0 + math.cos(math.pi * (step - 150) / max(steps - 150, 1)))
-        opt.param_groups[0]["lr"] = 3e-4 * lr_m
+        cos_decay = 0.5 * (1.0 + math.cos(math.pi * (step - 1) / max(steps - 1, 1)))
+        opt.param_groups[0]["lr"] = 1e-5 + (3e-4 - 1e-5) * cos_decay
         n_op = int(round(batch_size * 0.45))
         n_cl = batch_size - n_op
         bi_cl = rng.choice(valid_cl, size=n_cl, replace=True)
@@ -173,11 +173,29 @@ def run_ablation(bags_npz: Path, out_dir: Path, steps: int = 1800, batch_size: i
     te_os_raw, te_os_pk, te_is_wh = z["te_os_raw"], z["te_os_pk"], z["te_is_novel"]
     te_os_cm = z["te_os_cm"] if "te_os_cm" in z.files else np.ones(te_os_raw.shape[:2], dtype=bool)
 
-    # Split validation into 60% train / 20% select / 20% frozen calibration
+    # Split validation into 60% train / 20% select / 20% frozen calibration by connectivity group when available
     n_v = len(va_cl_raw)
-    n_tr, n_sel = int(round(0.60 * n_v)), int(round(0.80 * n_v))
-    mu = va_cl_raw[:n_tr][va_cl_cm[:n_tr]].mean(axis=0).astype(np.float32)
-    sd = (va_cl_raw[:n_tr][va_cl_cm[:n_tr]].std(axis=0) + 1e-6).astype(np.float32)
+    if "va_ik14" in z.files:
+        va_ik14 = np.asarray(z["va_ik14"]).astype(str)
+        uniq_groups = np.unique(va_ik14)
+        rng_split = np.random.default_rng(seed)
+        perm_groups = rng_split.permutation(uniq_groups)
+        g_tr_end = int(round(0.60 * len(perm_groups)))
+        g_sel_end = int(round(0.80 * len(perm_groups)))
+        tr_groups = set(perm_groups[:g_tr_end].tolist())
+        sel_groups = set(perm_groups[g_tr_end:g_sel_end].tolist())
+        cal_groups = set(perm_groups[g_sel_end:].tolist())
+        idx_tr = np.flatnonzero(np.isin(va_ik14, list(tr_groups)))
+        idx_sel = np.flatnonzero(np.isin(va_ik14, list(sel_groups)))
+        idx_cal = np.flatnonzero(np.isin(va_ik14, list(cal_groups)))
+    else:
+        n_tr, n_sel = int(round(0.60 * n_v)), int(round(0.80 * n_v))
+        idx_tr = np.arange(0, n_tr)
+        idx_sel = np.arange(n_tr, n_sel)
+        idx_cal = np.arange(n_sel, n_v)
+
+    mu = va_cl_raw[idx_tr][va_cl_cm[idx_tr]].mean(axis=0).astype(np.float32)
+    sd = (va_cl_raw[idx_tr][va_cl_cm[idx_tr]].std(axis=0) + 1e-6).astype(np.float32)
 
     X_v_cl = augment_bag_features(va_cl_raw, mu, sd, cand_mask=va_cl_cm)
     X_v_op = augment_bag_features(va_op_raw, mu, sd, cand_mask=va_op_cm)
@@ -186,12 +204,13 @@ def run_ablation(bags_npz: Path, out_dir: Path, steps: int = 1800, batch_size: i
     f_raw, f_in = va_cl_raw.shape[-1], X_v_cl.shape[-1]
 
     # Build frozen dev-set calibration split (50% present, 50% withheld)
-    cal_n = n_v - n_sel
+    cal_n = len(idx_cal)
     cal_half = cal_n // 2
-    X_cal = np.concatenate([X_v_cl[n_sel : n_sel + cal_half], X_v_op[n_sel + cal_half :]], axis=0)
-    P_cal = np.concatenate([va_cl_pk[n_sel : n_sel + cal_half], va_op_pk[n_sel + cal_half :]], axis=0)
-    M_cal = np.concatenate([va_cl_cm[n_sel : n_sel + cal_half], va_op_cm[n_sel + cal_half :]], axis=0)
-    y_cal = np.concatenate([np.zeros(cal_half, dtype=np.int32), np.ones(cal_n - cal_half, dtype=np.int32)])
+    cal_cl_idx, cal_op_idx = idx_cal[:cal_half], idx_cal[cal_half:]
+    X_cal = np.concatenate([X_v_cl[cal_cl_idx], X_v_op[cal_op_idx]], axis=0)
+    P_cal = np.concatenate([va_cl_pk[cal_cl_idx], va_op_pk[cal_op_idx]], axis=0)
+    M_cal = np.concatenate([va_cl_cm[cal_cl_idx], va_op_cm[cal_op_idx]], axis=0)
+    y_cal = np.concatenate([np.zeros(len(cal_cl_idx), dtype=np.int32), np.ones(len(cal_op_idx), dtype=np.int32)])
 
     results: dict[str, Any] = {}
     pw_max = np.where(te_os_cm, X_te_os[:, :, :f_raw].mean(axis=-1), -1e9).max(axis=1)
@@ -203,8 +222,8 @@ def run_ablation(bags_npz: Path, out_dir: Path, steps: int = 1800, batch_size: i
 
     clf = make_pipeline(StandardScaler(), SVC(C=1.0, kernel="rbf", probability=True, random_state=seed))
     clf.fit(
-        np.concatenate([score_margin_features(X_v_cl[:n_tr], f_raw, va_cl_cm[:n_tr]), score_margin_features(X_v_op[:n_tr], f_raw, va_op_cm[:n_tr])], 0),
-        np.concatenate([np.zeros(n_tr, np.int32), np.ones(n_tr, np.int32)]),
+        np.concatenate([score_margin_features(X_v_cl[idx_tr], f_raw, va_cl_cm[idx_tr]), score_margin_features(X_v_op[idx_tr], f_raw, va_op_cm[idx_tr])], 0),
+        np.concatenate([np.zeros(len(idx_tr), np.int32), np.ones(len(idx_tr), np.int32)]),
     )
     svm_p = clf.predict_proba(score_margin_features(X_te_os, f_raw, te_os_cm))[:, 1]
     svm_cal_p = clf.predict_proba(score_margin_features(X_cal, f_raw, M_cal))[:, 1]
@@ -224,10 +243,10 @@ def run_ablation(bags_npz: Path, out_dir: Path, steps: int = 1800, batch_size: i
     for name, net in models.items():
         trained = train_arbitrator(
             net,
-            X_v_cl[:n_tr], va_cl_pk[:n_tr], va_cl_cm[:n_tr], va_cl_y[:n_tr],
-            X_v_op[:n_tr], va_op_pk[:n_tr], va_op_cm[:n_tr],
-            X_v_cl[n_tr:n_sel], va_cl_pk[n_tr:n_sel], va_cl_cm[n_tr:n_sel], va_cl_y[n_tr:n_sel],
-            X_v_op[n_tr:n_sel], va_op_pk[n_tr:n_sel], va_op_cm[n_tr:n_sel],
+            X_v_cl[idx_tr], va_cl_pk[idx_tr], va_cl_cm[idx_tr], va_cl_y[idx_tr],
+            X_v_op[idx_tr], va_op_pk[idx_tr], va_op_cm[idx_tr],
+            X_v_cl[idx_sel], va_cl_pk[idx_sel], va_cl_cm[idx_sel], va_cl_y[idx_sel],
+            X_v_op[idx_sel], va_op_pk[idx_sel], va_op_cm[idx_sel],
             steps=steps, batch_size=batch_size, seed=seed,
         )
         lg_os = predict_logits_eval(trained, X_te_os, te_os_pk, te_os_cm, device=device, use_bf16=(device.type == "cuda"))

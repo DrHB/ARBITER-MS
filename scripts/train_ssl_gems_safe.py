@@ -210,6 +210,7 @@ def train_ssl(
 
     spec_fold = np.load(msg_cache_dir / "spec_fold.npy")
     tr_idx = np.flatnonzero(spec_fold == 0)
+    va_idx = np.flatnonzero(spec_fold == 1)
     spec_mz = np.load(msg_cache_dir / "spec_mz.npy", mmap_mode="r")
     spec_it = np.load(msg_cache_dir / "spec_it.npy", mmap_mode="r")
     spec_npk = np.load(msg_cache_dir / "spec_npk.npy", mmap_mode="r")
@@ -218,6 +219,13 @@ def train_ssl(
     tr_it = np.ascontiguousarray(spec_it[tr_idx, 1:], dtype=np.float32)
     tr_npk = np.ascontiguousarray(spec_npk[tr_idx], dtype=np.int64)
     tr_prec = np.ascontiguousarray(spec_prec[tr_idx], dtype=np.float32)
+    has_val = len(va_idx) > 0
+    if has_val:
+        va_sub = np.random.default_rng(seed).choice(va_idx, size=min(4096, len(va_idx)), replace=False)
+        va_mz = np.ascontiguousarray(spec_mz[va_sub, 1:], dtype=np.float32)
+        va_it = np.ascontiguousarray(spec_it[va_sub, 1:], dtype=np.float32)
+        va_npk = np.ascontiguousarray(spec_npk[va_sub], dtype=np.int64)
+        va_prec = np.ascontiguousarray(spec_prec[va_sub], dtype=np.float32)
 
     enc = ScratchEncoder(d=512, n_layers=6, n_heads=8, ff=2048, n_mz=96, n_gap=48, p=0.0, act="geglu").to(device)
     mass_head = MassHeadTree(d=512, w_nl=0.5, de=64).to(device)
@@ -234,6 +242,9 @@ def train_ssl(
     )
     lbl = torch.arange(batch_size, device=device)
     t0 = time.time()
+    best_val_mass = float("inf")
+    best_enc_sd = None
+    best_step = steps
 
     for step in range(1, steps + 1):
         lr_m = step / 1000.0 if step <= 1000 else 0.05 + 0.95 * 0.5 * (1.0 + math.cos(math.pi * (step - 1000) / max(steps - 1000, 1)))
@@ -261,13 +272,42 @@ def train_ssl(
         opt.step()
 
         if step % 1500 == 0 or step == steps:
-            print(f"[SSL] step {step:5d}/{steps} | mix={gems_frac:.0%}/{1-gems_frac:.0%} | mass={float(loss_mass):.4f} sim={float(loss_sim):.4f} | {time.time() - t0:.0f}s", flush=True)
+            val_msg = ""
+            if has_val:
+                enc.eval()
+                mass_head.eval()
+                val_losses = []
+                with torch.no_grad():
+                    for vs in range(0, len(va_prec), batch_size):
+                        ve = min(vs + batch_size, len(va_prec))
+                        vbm = torch.from_numpy(va_mz[vs:ve]).to(device)
+                        vbi = torch.from_numpy(va_it[vs:ve]).to(device)
+                        vbn = torch.from_numpy(va_npk[vs:ve]).to(device)
+                        vbp = torch.from_numpy(va_prec[vs:ve]).to(device)
+                        vmz1, vit1, vprec1, vmask1, _, _, _, _ = apply_ssl_mask_and_aug(vbm, vbi, vbn, vbp)
+                        vmeta = torch.stack(
+                            [torch.full((ve - vs,), -1.0, device=device), torch.ones(ve - vs, device=device), torch.full((ve - vs,), float("nan"), device=device)],
+                            dim=-1,
+                        )
+                        _, vH1 = enc.run(vmz1, vit1, vbn, vprec1, MAX_PK + 2, vmeta)
+                        v_loss_mass, _, _ = mass_head.loss(vH1[:, 1 : MAX_PK + 1][vmask1], torch.stack([vbm[vmask1], (vbp[:, None].expand_as(vbm) - vbm)[vmask1]], dim=-1))
+                        val_losses.append(float(v_loss_mass))
+                val_mass = float(np.mean(val_losses))
+                if val_mass < best_val_mass:
+                    best_val_mass = val_mass
+                    best_step = step
+                    best_enc_sd = {k: v.detach().cpu().clone() for k, v in enc.state_dict().items()}
+                val_msg = f" val_mass={val_mass:.4f} (best={best_val_mass:.4f}@{best_step})"
+                enc.train()
+                mass_head.train()
+            print(f"[SSL] step {step:5d}/{steps} | mix={gems_frac:.0%}/{1-gems_frac:.0%} | mass={float(loss_mass):.4f} sim={float(loss_sim):.4f}{val_msg} | {time.time() - t0:.0f}s", flush=True)
 
     ckpt_p = out_dir / "best.pt"
     torch.save(
         {
-            "enc_state_dict": {k: v.cpu() for k, v in enc.state_dict().items()},
+            "enc_state_dict": best_enc_sd if best_enc_sd is not None else {k: v.cpu() for k, v in enc.state_dict().items()},
             "steps": steps,
+            "best_step": best_step,
             "batch_size": batch_size,
             "gems_frac": gems_frac,
             "seed": seed,

@@ -216,12 +216,13 @@ def train_matryoms(
             logits = scale * (us @ um.T)
             nce_terms.append(0.5 * (F.cross_entropy(logits, lbl, label_smoothing=0.05) + F.cross_entropy(logits.T, lbl, label_smoothing=0.05)))
             blk_ce = 0.5 * (
-                F.cross_entropy(logits.masked_fill(~same_blk, -1e4), lbl) + F.cross_entropy(logits.T.masked_fill(~same_blk, -1e4), lbl)
+                F.cross_entropy(logits.masked_fill(~same_blk, -1e4), lbl, label_smoothing=0.05)
+                + F.cross_entropy(logits.T.masked_fill(~same_blk, -1e4), lbl, label_smoothing=0.05)
             )
             if has_iso.any():
                 f_ce = 0.5 * (
-                    F.cross_entropy(logits[has_iso].masked_fill(~same_f[has_iso], -1e4), lbl[has_iso])
-                    + F.cross_entropy(logits.T[has_iso].masked_fill(~same_f[has_iso], -1e4), lbl[has_iso])
+                    F.cross_entropy(logits[has_iso].masked_fill(~same_f[has_iso], -1e4), lbl[has_iso], label_smoothing=0.03)
+                    + F.cross_entropy(logits.T[has_iso].masked_fill(~same_f[has_iso], -1e4), lbl[has_iso], label_smoothing=0.03)
                 )
                 iso_terms.append(0.5 * blk_ce + 0.5 * f_ce)
             else:

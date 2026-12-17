@@ -6,8 +6,9 @@
 - **Tasks**: Candidate molecular structure retrieval from tandem mass spectra (LC-MS/MS) and open-set missing-reference detection
 - **Parameters**: `40,708,875` (`MatryoMS-GINE`), `206,669` (`SubFormDuel`), `747,253` (`SpecSet` per track), plus `33,466,386` in companion `PathDAG v2 + IsoCL`
 - **Code repository**: [`https://github.com/DrHB/ARBITER-MS`](https://github.com/DrHB/ARBITER-MS)
+- **Manuscript (PDF)**: [`paper/ARBITER-MS.pdf`](https://github.com/DrHB/ARBITER-MS/blob/main/paper/ARBITER-MS.pdf)
 - **Pretrained weights**: [`https://huggingface.co/Asimo/ARBITER-MS`](https://huggingface.co/Asimo/ARBITER-MS) (companion simulator: [`https://huggingface.co/Asimo/PathDAG`](https://huggingface.co/Asimo/PathDAG))
-- **License**: Apache-2.0
+- **License**: Apache-2.0 (code and released weights; upstream datasets remain under their respective open licenses)
 
 ### Architecture Summary
 
@@ -80,4 +81,4 @@ Hosted at [`https://huggingface.co/Asimo/ARBITER-MS`](https://huggingface.co/Asi
 
 ## License
 
-Apache-2.0. See [`LICENSE`](LICENSE).
+Apache-2.0 for code and released model weights (see [`LICENSE`](LICENSE)). Upstream datasets (`MassSpecGym v1.5`, `GeMS-A10`, and `CASMI 2022`) remain governed by their respective open licenses.

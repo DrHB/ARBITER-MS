@@ -3,11 +3,14 @@
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](pyproject.toml)
 [![PyTorch 2.2+](https://img.shields.io/badge/PyTorch-2.2%2B-EE4C2C.svg)](https://pytorch.org/)
+[![Paper](https://img.shields.io/badge/Paper-PDF-B31B1B.svg)](paper/ARBITER-MS.pdf)
 [![Hugging Face](https://img.shields.io/badge/Hugging%20Face-Asimo%2FARBITER--MS-FFD21E.svg)](https://huggingface.co/Asimo/ARBITER-MS)
+
+**Paper:** [`ARBITER-MS.pdf`](paper/ARBITER-MS.pdf) · **Model Weights:** [`Asimo/ARBITER-MS`](https://huggingface.co/Asimo/ARBITER-MS) · **Companion Simulator:** [`DrHB/PathDAG`](https://github.com/DrHB/PathDAG) ([paper](https://github.com/DrHB/PathDAG/blob/main/paper/PathDAG.pdf), [weights](https://huggingface.co/Asimo/PathDAG))
 
 ARBITER-MS (*Arbitrated Retrieval and Open-Set Identification for Mass Spectrometry*) ranks candidate 2D molecular structures from tandem mass spectra (LC-MS/MS) and estimates whether the true structure is absent from the candidate shortlist. It combines multi-prefix spectrum-molecule embeddings (`MatryoMS`), candidate-relative cleavage scoring across `[5, 12, 25] ppm` tolerances (`SubFormDuel`), five-energy fragmentation simulation (`PathDAG + IsoCL` with `CEMix` reranking), and a Peak x Candidate set arbitrator (`SpecSet`) that compares measured peaks against predicted-but-unobserved ions alongside a `NONE_OF_ABOVE` rejection token.
 
-Pretrained weights are hosted at [`Asimo/ARBITER-MS`](https://huggingface.co/Asimo/ARBITER-MS) and call companion simulator weights from [`Asimo/PathDAG`](https://huggingface.co/Asimo/PathDAG) (code: [`DrHB/PathDAG`](https://github.com/DrHB/PathDAG)). Architecture details, split-isolation provenance, and scope boundaries are documented in [`MODEL_CARD.md`](MODEL_CARD.md).
+Architecture details, split-isolation provenance, and scope boundaries are documented in [`MODEL_CARD.md`](MODEL_CARD.md).
 
 ## Installation
 
@@ -20,7 +23,7 @@ pip install -e .
 
 ## Quickstart
 
-Python API (run `huggingface-cli login` first when accessing private weights):
+Python API (downloads public pretrained weights automatically from Hugging Face):
 
 ```python
 from arbiter_ms import ARBITERPipeline
@@ -91,6 +94,24 @@ Pre-ranking connectivity-grouped open-set detection (`1,498` withheld vs. `1,499
 }
 ```
 
+## Acronyms & Terminology
+
+| Acronym | Meaning |
+| :--- | :--- |
+| **ARBITER-MS** | Arbitrated Retrieval and Open-Set Identification for Mass Spectrometry |
+| **LC-MS/MS** | Liquid Chromatography–Tandem Mass Spectrometry |
+| **MatryoMS-GINE** | Matryoshka Mass-Spectrometry Dual Encoder with Graph Isomorphism Network with Edge features (`GINE`) |
+| **SubFormDuel** | Subformula-Tree Dueling Axial Transformer for multi-tolerance bond-cleavage scoring |
+| **PathDAG** | Directed Acyclic Graph neural fragmentation simulator (companion model) |
+| **IsoCL** | Isomer-Contrastive Learning |
+| **CEMix** | Collision-Energy Mixture reranking across five collision energies (`12, 24, 38, 55, 75 eV`) |
+| **SpecSet** | Spectral Set Arbitrator (2D Peak × Candidate + Set Transformer ranking and rejection model) |
+| **MCES@1** | Mean Maximum Common Edge Subgraph distance of the rank-1 prediction to the reference |
+| **AUROC / AP** | Area Under the Receiver Operating Characteristic curve / Average Precision |
+| **FPR@95** | False Positive Rate at 95% withheld-reference recall |
+| **AURC** | Area Under the Risk–Coverage curve |
+| **Saerens EM** | Expectation–Maximization prior-shift adaptation for unlabeled cohorts |
+
 ## License
 
-Apache-2.0. See [`LICENSE`](LICENSE).
+Code and released model weights are licensed under **Apache-2.0** (see [`LICENSE`](LICENSE)). Upstream datasets (`MassSpecGym v1.5`, `GeMS-A10`, `CASMI 2022`, and reference chemical libraries) remain subject to their respective open community licenses.
