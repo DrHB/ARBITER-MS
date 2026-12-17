@@ -62,7 +62,7 @@ Hosted at [`https://huggingface.co/Asimo/ARBITER-MS`](https://huggingface.co/Asi
 | Module | Filename | Parameters | Size (bytes) | SHA-256 |
 | :--- | :--- | ---: | ---: | :--- |
 | `MatryoMS-GINE` (`step 7,000` val best) | `matryoms_v2.pt` | `40,708,875` | `162,892,223` | `b4cba87da8d78ce0d65d610ca571b075561bfc0fa47e899d194548e8a75755ac` |
-| `SubFormDuel` (SWA checkpoint) | `subformduel.pt` | `206,669` | `852,237` | `1c2be64810ec42c1aefe95c3472b31b635093a7ad9ffc31921286d85e94a6b85` |
+| `SubFormDuel` (SWA checkpoint) | `subformduel.pt` | `206,669` | `852,237` | `c9c40c5920a145b2c868aeee9402e5c6db8ca12420b2ac70625668a42010d0b9` |
 | `SpecSet` (Mass track + norm/Platt) | `specset_mass.pt` | `747,253` | `3,031,218` | `fcdcff5447947b13b1fb1f8691cd5d51836a22e93c061f672a82b1ecbaa0e211` |
 | `SpecSet` (Formula track + norm/Platt) | `specset_formula.pt` | `747,253` | `3,031,641` | `0cf33850cb5d8b0c00b944369ffaad364f7f292e6aca9905a503d31d634c98cc` |
 
