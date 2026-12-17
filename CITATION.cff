@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use ARBITER-MS, please cite the accompanying manuscript."
+type: software
+title: "ARBITER-MS"
+authors:
+  - family-names: Bukhari
+    given-names: Habib
+repository-code: "https://github.com/DrHB/ARBITER-MS"
+preferred-citation:
+  type: unpublished
+  title: "ARBITER-MS: Molecular Retrieval and Open-Set Detection from Tandem Mass Spectra"
+  authors:
+    - family-names: Bukhari
+      given-names: Habib
+  year: 2026
+  notes: "Manuscript"
+  url: "https://github.com/DrHB/ARBITER-MS"

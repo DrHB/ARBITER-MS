@@ -82,11 +82,12 @@ Pre-ranking connectivity-grouped open-set detection (`1,498` withheld vs. `1,499
 ## Citation
 
 ```bibtex
-@article{arbiterms2026,
-  title   = {ARBITER-MS: Molecular Retrieval and Open-Set Detection from Tandem Mass Spectra},
-  author  = {{ARBITER-MS Research Collaboration}},
-  journal = {arXiv preprint},
-  year    = {2026}
+@unpublished{arbiterms2026,
+  author = {Bukhari, Habib},
+  title  = {{ARBITER-MS: Molecular Retrieval and Open-Set Detection from Tandem Mass Spectra}},
+  year   = {2026},
+  note   = {Manuscript},
+  url    = {https://github.com/DrHB/ARBITER-MS}
 }
 ```
 
