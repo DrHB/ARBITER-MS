@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "arbiter-ms"
+version = "1.0.0"
+description = "Molecular retrieval and open-set detection from tandem mass spectra"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+keywords = [
+    "mass-spectrometry",
+    "msms",
+    "metabolomics",
+    "open-set-recognition",
+    "molecular-retrieval",
+]
+dependencies = [
+    "torch>=2.2",
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "rdkit>=2023.9",
+    "huggingface_hub>=0.23",
+]
+
+[project.optional-dependencies]
+pathdag = [
+    "pathdag @ git+https://github.com/DrHB/PathDAG.git",
+]
+train = [
+    "pandas>=2.0",
+    "pyarrow>=14.0",
+    "scikit-learn>=1.3",
+]
+eval = [
+    "pandas>=2.0",
+    "pyarrow>=14.0",
+    "scikit-learn>=1.3",
+    "myopic-mces>=1.0",
+]
+
+[project.scripts]
+arbiter-rank = "arbiter_ms.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
